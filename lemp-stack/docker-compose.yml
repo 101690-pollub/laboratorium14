@@ -1,0 +1,66 @@
+version: '3.8'
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+
+volumes:
+  mysql_data:
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: lemp_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_tch
+      MYSQL_DATABASE: test_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - backend
+
+  php:
+    image: php:8.2-fpm
+    container_name: lemp_php
+    restart: always
+    volumes:
+      - ./html:/var/www/html
+    networks:
+      - backend
+    depends_on:
+      - mysql
+
+  nginx:
+    image: nginx:1.25
+    container_name: lemp_nginx
+    restart: always
+    ports:
+      - "4001:80"
+    volumes:
+      - ./html:/var/www/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - php
+      - mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:5.2
+    container_name: lemp_phpmyadmin
+    restart: always
+    ports:
+      - "6001:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: root_password_tch
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - mysql
